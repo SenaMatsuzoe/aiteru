@@ -76,6 +76,15 @@
   .seg button{flex:1;padding:11px 4px;border-radius:11px;background:transparent;font-weight:700;font-size:15px;color:var(--sub);transition:background .12s,color .12s}
   .seg button.on.free{background:#fff;color:var(--ok);box-shadow:0 1px 3px rgba(0,0,0,.1)}
   .seg button.on.busy{background:#fff;color:#ef4444;box-shadow:0 1px 3px rgba(0,0,0,.1)}
+  .brushes{display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr 1fr;gap:6px;margin-top:10px}
+  .brush{padding:8px 2px;border-radius:12px;border:2.5px solid var(--line);background:#fff;text-align:center;font-weight:700;font-size:12px;line-height:1.2}
+  .brush b{display:block;font-size:20px;line-height:1.2}
+  .brush.on.free{border-color:var(--ok);background:var(--okbg);color:#0d6b4a}
+  .brush.on.busy{border-color:#ef4444;background:#fdeeee;color:#ef4444}
+  .brush.on.look{border-color:#4d96ff;background:#eaf2ff;color:#2563eb}
+  .day:active{transform:scale(.94)}
+  .day .my.part.busy{color:#ef4444}
+  .day .my.part small{font-size:10px;font-weight:800}
   .reset{display:block;margin:14px auto 0;background:none;color:var(--sub);font-size:14px;padding:8px 14px;border:1.5px solid var(--line);border-radius:999px}
 
   /* シート */
@@ -124,6 +133,8 @@ const SUPABASE_ANON_KEY = "sb_publishable_tnbhh-VtN49KIrhxHtJAmw_W3S5qaQd";
 const SLOTS = [ {bit:1, icon:"☀️", name:"朝"}, {bit:2, icon:"🌤️", name:"昼"}, {bit:4, icon:"🌙", name:"夜"} ];
 const ALL = 7;
 const DEFAULT_NAMES = ["Sena", "Daiki", "Shoei"];
+const LOOK = -1;   // 「みる」：塗らずにくわしく見る
+const BRUSHES = [ {bits:7, icon:"", name:"1日中"}, {bits:1, icon:"☀️", name:"朝"}, {bits:2, icon:"🌤️", name:"昼"}, {bits:4, icon:"🌙", name:"夜"}, {bits:LOOK, icon:"🔍", name:"みる"} ];
 const COLORS = ["#ff6b6b","#4d96ff","#ffb020","#22b07d","#a66cff","#ff7ac6","#00b8d9","#8d6e63"];
 const WD = ["日","月","火","水","木","金","土"];
 const HOLIDAYS = {"2026-12-31":"大晦日","2027-01-01":"元日","2027-01-02":"","2027-01-03":"","2027-01-11":"成人の日"};
@@ -189,6 +200,7 @@ const gid = new URLSearchParams(location.search).get("g");
 let S = {group:null, members:[], marks:{}};   // marks[memberId][day] = slots
 let meId = gid ? localStorage.getItem("aiteru-me-"+gid) : null;
 let openDay = null;
+let brush = Number(localStorage.getItem("aiteru-brush")) || 7;
 const $ = id => document.getElementById(id);
 const app = $("app");
 
@@ -320,7 +332,9 @@ function viewMain(){
     const c = commonOf(k);
     // 自分のマーク：入れた日だけ表示。ダメ＝赤い×、空き＝緑の⭕、一部だけ＝☀️🌤️🌙
     const marked = ((S.marks[m.id]||{})[k] || 0) > 0, f = freeOf(m, k);
-    const my = !marked ? "" : f === 0 ? `<div class="my x">×</div>` : f === ALL ? `<div class="my ok">⭕</div>` : `<div class="my part">${iconsOf(f)}</div>`;
+    const v = (S.marks[m.id]||{})[k] || 0, busyM = m.mode === "busy";
+    const my = !marked ? "" : f === 0 ? `<div class="my x">×</div>` : f === ALL ? `<div class="my ok">⭕</div>`
+      : `<div class="my part ${busyM?"busy":""}">${SLOTS.filter(s => v & s.bit).map(s => s.icon).join("")}<small>${busyM?"×":""}</small></div>`;
     // ほかの人：空いている人の色の点
     const dots = S.members.filter(p => p.id !== m.id).map(p => { const g = freeOf(p,k); return g ? `<i class="${g===ALL?"":"part"}" style="background:${p.color}"></i>` : ""; }).join("");
     const showMonth = k === days[0] || d.getDate() === 1;
@@ -354,7 +368,12 @@ function viewMain(){
         <button class="free ${m.mode!=="busy"?"on":""}" data-mode="free">⭕ 空いてる日</button>
         <button class="busy ${m.mode==="busy"?"on":""}" data-mode="busy">× ダメな日</button>
       </div>
-      <div class="sub" style="margin:8px 2px 10px">${m.mode === "busy" ? "ダメな日をタップ → <b style='color:#ef4444'>×</b>（入れてない日は空いてる扱い）" : "空いてる日をタップ → <b style='color:var(--ok)'>⭕</b>"}</div>
+      <div class="brushes">
+        ${BRUSHES.map(b => `<button class="brush ${b.bits===LOOK?"look":(m.mode==="busy"?"busy":"free")} ${brush===b.bits?"on":""}" data-brush="${b.bits}">
+          <b>${b.bits===ALL ? (m.mode==="busy"?"×":"⭕") : b.icon}</b>${b.bits===LOOK ? b.name : b.name + (m.mode==="busy"?"ダメ":"OK")}</button>`).join("")}
+      </div>
+      <div class="sub" style="margin:8px 2px 10px">${brush===LOOK ? "日付をタップすると、みんなの状況が見られるよ"
+        : `えらんだ印を、日付をタップしてどんどん付けよう（もう一度タップで消える）${m.mode==="busy" ? "<br>入れてない日は空いてる扱い" : ""}`}</div>
       <div class="cal">${WD.map((w,i)=>`<div class="wd s${i}">${w}</div>`).join("")}${cells}</div>
       <div class="legend" style="margin-top:12px">${S.members.filter(p => p.id !== m.id).map(p => `<span><i style="background:${p.color}"></i>${esc(p.name)}</span>`).join("")}<span class="sub">＝空いてる</span></div>
       <p class="sub" style="margin:6px 0 0">緑の日＝全員空いてる</p>
@@ -364,7 +383,9 @@ function viewMain(){
   `;
   document.documentElement.style.setProperty("--mycolor", m.color);
 
-  app.querySelectorAll("[data-day]").forEach(b => b.onclick = () => openSheet(b.dataset.day));
+  app.querySelectorAll(".cal [data-day]").forEach(b => b.onclick = () => paint(b.dataset.day));
+  app.querySelectorAll(".goods [data-day]").forEach(b => b.onclick = () => openSheet(b.dataset.day));
+  app.querySelectorAll(".brush").forEach(b => b.onclick = () => { brush = Number(b.dataset.brush); localStorage.setItem("aiteru-brush", brush); render(); });
   $("sw").onclick = e => { e.preventDefault(); meId = null; localStorage.removeItem("aiteru-me-"+gid); render(); };
   app.querySelectorAll(".seg button").forEach(b => b.onclick = () => changeMode(b.dataset.mode));
   $("reset").onclick = resetMine;
@@ -398,6 +419,16 @@ function resetMine(){
   S.marks[m.id] = {}; render();
   write(() => store.replaceMarks(m.id, mode, {}));
   toast("リセットしました", "元に戻す", () => { m.mode = mode; S.marks[m.id] = before; render(); write(() => store.replaceMarks(m.id, mode, before)); });
+}
+
+/* 日付タップ：えらんだ印を付ける（同じ印がもう付いていたら外す） */
+function paint(day){
+  if (brush === LOOK) return openSheet(day);
+  const m = me(), mine = (S.marks[m.id] ||= {}), v = mine[day] || 0;
+  const nv = brush === ALL ? (v === ALL ? 0 : ALL) : ((v & brush) === brush ? v & ~brush : v | brush);
+  mine[day] = nv; render();
+  if (navigator.vibrate) navigator.vibrate(8);
+  write(() => store.setMark(gid, m.id, day, nv));
 }
 
 /* ===== 日付シート ===== */
