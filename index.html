@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>あいてる？</title>
+<meta name="description" content="みんなの空いてる日がひと目でわかる">
+<style>
+  :root{
+    --bg:#f6f7fb; --card:#fff; --ink:#1f2330; --sub:#6b7180; --line:#e4e6ee;
+    --ok:#22b07d; --okbg:#e3f7ee; --sat:#3b82f6; --sun:#ef4444; --accent:#ff7a45;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif;}
+  body{padding-bottom:env(safe-area-inset-bottom)}
+  .wrap{max-width:520px;margin:0 auto;padding:16px 14px 120px}
+  h1{font-size:22px;margin:4px 0 2px}
+  .sub{color:var(--sub);font-size:13px}
+  .card{background:var(--card);border-radius:16px;padding:16px;margin:12px 0;box-shadow:0 1px 3px rgba(0,0,0,.05)}
+  button{font:inherit;border:none;cursor:pointer}
+  .btn{display:block;width:100%;padding:15px;border-radius:14px;background:var(--accent);color:#fff;font-size:17px;font-weight:700}
+  .btn.ghost{background:#eef0f5;color:var(--ink)}
+  .btn.line{background:#06c755}
+  .btn:disabled{opacity:.4}
+  input[type=text],input[type=date]{width:100%;font:inherit;font-size:17px;padding:12px;border:2px solid var(--line);border-radius:12px;background:#fff}
+  label.l{display:block;font-weight:700;margin:14px 0 6px}
+  .row{display:flex;gap:10px}
+  .row>*{flex:1}
+
+  /* 名前えらび */
+  .who{display:flex;flex-wrap:wrap;gap:10px}
+  .who button{padding:12px 18px;border-radius:999px;color:#fff;font-weight:700;font-size:17px}
+  .modes{display:flex;gap:10px;margin-top:8px}
+  .mode{flex:1;padding:14px 10px;border-radius:14px;border:3px solid var(--line);background:#fff;text-align:center}
+  .mode b{display:block;font-size:26px}
+  .mode span{font-size:14px;font-weight:700}
+  .mode small{display:block;color:var(--sub);font-size:12px;margin-top:4px}
+  .mode.on{border-color:var(--accent);background:#fff4ee}
+
+  /* ヘッダー */
+  .top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+  .me{font-size:13px;color:var(--sub);text-align:right}
+  .me b{display:inline-block;padding:3px 10px;border-radius:999px;color:#fff;margin-top:2px}
+  .legend{display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:10px;font-size:14px}
+  .legend i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:4px;vertical-align:-1px}
+  .hint{background:#fff4ee;border-radius:12px;padding:10px 12px;font-size:14px;margin-top:10px}
+
+  /* みんなOK */
+  .goods{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}
+  .good{flex:none;background:var(--okbg);color:#0d6b4a;border-radius:12px;padding:8px 12px;font-weight:700;font-size:15px;text-align:center}
+  .good small{display:block;font-size:13px;font-weight:400}
+  .none{color:var(--sub);font-size:14px}
+
+  /* カレンダー */
+  .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+  .wd{text-align:center;font-size:12px;color:var(--sub);padding:4px 0;font-weight:700}
+  .wd.s0{color:var(--sun)} .wd.s6{color:var(--sat)}
+  .day{position:relative;min-height:66px;border-radius:12px;background:#f3f4f8;border:2px solid transparent;padding:4px 2px;text-align:center;font:inherit;color:inherit;display:flex;flex-direction:column;align-items:center}
+  .day.out{background:transparent;pointer-events:none;opacity:.25}
+  .day .n{font-size:15px;font-weight:700}
+  .day .m{font-size:10px;color:var(--sub);display:block;line-height:1}
+  .day.s0 .n,.day.hol .n{color:var(--sun)} .day.s6 .n{color:var(--sat)}
+  .day.all{background:var(--okbg);border-color:var(--ok)}
+  .day .my{font-size:20px;line-height:1.15;font-weight:800;min-height:23px}
+  .day .my.x{color:#ef4444}
+  .day .my.ok{color:var(--ok)}
+  .day .my.part{font-size:12px;line-height:23px}
+  .day.no{background:#fdeeee}
+  .dots{display:flex;flex-wrap:wrap;justify-content:center;gap:3px;margin-top:auto;padding-top:2px}
+  .dots i{width:8px;height:8px;border-radius:50%}
+  .dots i.part{opacity:.45}
+
+  /* 入れ方の切りかえ */
+  .seg{display:flex;background:#eef0f5;border-radius:14px;padding:4px;gap:4px}
+  .seg button{flex:1;padding:11px 4px;border-radius:11px;background:transparent;font-weight:700;font-size:15px;color:var(--sub);transition:background .12s,color .12s}
+  .seg button.on.free{background:#fff;color:var(--ok);box-shadow:0 1px 3px rgba(0,0,0,.1)}
+  .seg button.on.busy{background:#fff;color:#ef4444;box-shadow:0 1px 3px rgba(0,0,0,.1)}
+  .reset{display:block;margin:14px auto 0;background:none;color:var(--sub);font-size:14px;padding:8px 14px;border:1.5px solid var(--line);border-radius:999px}
+
+  /* シート */
+  .mask{position:fixed;inset:0;background:rgba(0,0,0,.35);display:none;z-index:10}
+  .sheet{position:fixed;left:0;right:0;bottom:0;background:#fff;border-radius:20px 20px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));
+    max-width:520px;margin:0 auto;transform:translateY(110%);transition:transform .2s;z-index:11;max-height:85vh;overflow:auto}
+  .sheet.open{transform:none}
+  .sheet h2{margin:0 0 4px;font-size:20px}
+  .slots{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+  .slot{padding:12px 4px;border-radius:14px;border:3px solid var(--line);background:#fff;text-align:center}
+  .slot b{display:block;font-size:28px}
+  .slot span{font-size:14px;font-weight:700}
+  .slot.on.free{border-color:var(--ok);background:var(--okbg)}
+  .slot.on.busy{border-color:#ef4444;background:#fdeeee;color:#ef4444}
+  .slot.on.busy b{filter:grayscale(1);opacity:.5}
+  .alld{margin-top:8px;padding:13px;border-radius:14px;border:3px solid var(--line);background:#fff;width:100%;font-weight:700;font-size:16px}
+  .alld.on.free{border-color:var(--ok);background:var(--okbg)}
+  .alld.on.busy{border-color:#ef4444;background:#fdeeee;color:#ef4444}
+  .people{margin-top:16px;border-top:1px solid var(--line);padding-top:10px}
+  .p{display:flex;align-items:center;justify-content:space-between;padding:7px 0;font-size:16px}
+  .p i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:8px}
+  .p .st{font-size:18px}
+  .p .st.x{color:#ef4444;font-weight:800}
+  .allok{background:var(--okbg);color:#0d6b4a;border-radius:12px;padding:10px;font-weight:700;margin-top:10px;text-align:center}
+  .toast{position:fixed;left:50%;bottom:30px;transform:translateX(-50%);background:#222;color:#fff;padding:10px 18px;border-radius:999px;font-size:14px;opacity:0;transition:opacity .2s;z-index:20;pointer-events:none;display:flex;gap:14px;align-items:center;white-space:nowrap}
+  .toast.show{opacity:.95}
+  .toast.act{pointer-events:auto}
+  .toast button{background:none;color:#7cc4ff;font-weight:700;font-size:14px;padding:0}
+  .demo{background:#fff3c4;color:#7a5b00;font-size:12px;text-align:center;padding:6px;border-radius:10px;margin-bottom:8px}
+  a.small{color:var(--sub);font-size:13px}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"><p class="sub">よみこみ中…</p></div>
+<div class="mask" id="mask"></div>
+<div class="sheet" id="sheet"></div>
+<div class="toast" id="toast"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+/* ===== 設定：Supabase の URL と anon key（公開してよい鍵）。空なら「おためしモード」（この端末だけに保存） ===== */
+const SUPABASE_URL = "https://nkdotdwccqvcljeshjfa.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_tnbhh-VtN49KIrhxHtJAmw_W3S5qaQd";
+
+/* ===== 定数 ===== */
+const SLOTS = [ {bit:1, icon:"☀️", name:"朝"}, {bit:2, icon:"🌤️", name:"昼"}, {bit:4, icon:"🌙", name:"夜"} ];
+const ALL = 7;
+const DEFAULT_NAMES = ["Sena", "Daiki", "Shoei"];
+const COLORS = ["#ff6b6b","#4d96ff","#ffb020","#22b07d","#a66cff","#ff7ac6","#00b8d9","#8d6e63"];
+const WD = ["日","月","火","水","木","金","土"];
+const HOLIDAYS = {"2026-12-31":"大晦日","2027-01-01":"元日","2027-01-02":"","2027-01-03":"","2027-01-11":"成人の日"};
+
+/* ===== 日付ユーティリティ（端末の時刻に関係なく日付だけで扱う） ===== */
+const pad = n => String(n).padStart(2,"0");
+const ymd = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const parse = s => { const [y,m,d] = s.split("-").map(Number); return new Date(y, m-1, d); };
+const addDays = (d,n) => new Date(d.getFullYear(), d.getMonth(), d.getDate()+n);
+const label = s => { const d = parse(s); return `${d.getMonth()+1}/${d.getDate()}(${WD[d.getDay()]})`; };
+const rid = () => Math.random().toString(36).slice(2,8) + Date.now().toString(36).slice(-4);
+
+/* ===== 保存先（Supabase か、おためしの localStorage） ===== */
+const useDB = !!(SUPABASE_URL && SUPABASE_ANON_KEY && window.supabase);
+const sb = useDB ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
+
+const local = {
+  db(){ return JSON.parse(localStorage.getItem("aiteru-demo") || '{"groups":{},"members":[],"marks":[]}'); },
+  save(d){ localStorage.setItem("aiteru-demo", JSON.stringify(d)); },
+};
+
+const rpc = async (fn, args) => { const {data, error} = await sb.rpc(fn, args); if (error) throw error; return data; };
+const store = {
+  async createGroup(title, start, end, names){
+    if (useDB) return rpc("aiteru_create_group", {p_title:title, p_start:start, p_end:end, p_names:names});
+    const id = rid(), d = local.db(); d.groups[id] = {id, title, start_day:start, end_day:end};
+    names.forEach((n, i) => d.members.push({id:rid(), group_id:id, name:n, color:COLORS[i % COLORS.length], mode:"free"}));
+    local.save(d); return id;
+  },
+  async load(gid){
+    if (useDB){ const r = await rpc("aiteru_get", {p_gid:gid}); return r || {group:null, members:[], marks:[]}; }
+    const d = local.db();
+    return {group:d.groups[gid] || null, members:d.members.filter(x=>x.group_id===gid), marks:d.marks.filter(x=>x.group_id===gid)};
+  },
+  async addMember(gid, name){
+    if (useDB) return rpc("aiteru_add_member", {p_gid:gid, p_name:name});
+    const d = local.db(), n = d.members.filter(x=>x.group_id===gid).length;
+    const m = {id:rid(), group_id:gid, name, color:COLORS[n % COLORS.length], mode:"free"}; d.members.push(m); local.save(d); return m;
+  },
+  async renameGroup(gid, title){
+    if (useDB) return rpc("aiteru_rename", {p_gid:gid, p_title:title});
+    const d = local.db(); d.groups[gid].title = title; local.save(d);
+  },
+  async setMode(mid, mode){
+    if (useDB) return rpc("aiteru_set_mode", {p_gid:gid, p_mid:mid, p_mode:mode});
+    const d = local.db(); d.members.find(x=>x.id===mid).mode = mode; local.save(d);
+  },
+  async replaceMarks(mid, mode, marks){   // marks = {day: slots}
+    const list = Object.entries(marks).filter(([,v]) => v > 0).map(([day, slots]) => ({day, slots}));
+    if (useDB) return rpc("aiteru_replace_marks", {p_gid:gid, p_mid:mid, p_mode:mode, p_marks:list});
+    const d = local.db(); d.members.find(x=>x.id===mid).mode = mode;
+    d.marks = d.marks.filter(x => x.member_id !== mid).concat(list.map(x => ({group_id:gid, member_id:mid, ...x}))); local.save(d);
+  },
+  async setMark(gid, mid, day, slots){
+    if (useDB) return rpc("aiteru_set_mark", {p_gid:gid, p_mid:mid, p_day:day, p_slots:slots});
+    const d = local.db(); d.marks = d.marks.filter(x=>!(x.member_id===mid && x.day===day));
+    if (slots) d.marks.push({group_id:gid, member_id:mid, day, slots}); local.save(d);
+  },
+};
+
+/* ===== 状態 ===== */
+const gid = new URLSearchParams(location.search).get("g");
+let S = {group:null, members:[], marks:{}};   // marks[memberId][day] = slots
+let meId = gid ? localStorage.getItem("aiteru-me-"+gid) : null;
+let openDay = null;
+const $ = id => document.getElementById(id);
+const app = $("app");
+
+function toast(t, actLabel, act){
+  const el = $("toast"); el.innerHTML = `<span>${esc(t)}</span>` + (act ? `<button>${esc(actLabel)}</button>` : "");
+  el.classList.toggle("act", !!act); el.classList.add("show");
+  if (act) el.querySelector("button").onclick = () => { el.classList.remove("show","act"); act(); };
+  clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove("show","act"), act ? 5000 : 1600);
+}
+// 書きこみ中はほかの人の入力の取りこみを止める（自分の入力が一瞬もどるのを防ぐ）
+let pending = 0, writeSeq = 0, queue = Promise.resolve();
+// 書きこみは順番に1つずつ送る（ポンポン連打しても最後の状態が残る）
+function write(fn){
+  pending++; writeSeq++;
+  queue = queue.then(fn).catch(async err => {
+    console.error(err); toast("保存できませんでした。もう一度ためしてね");
+    try { await refresh(); render(); } catch {}
+  }).finally(() => { pending--; });
+  return queue;
+}
+
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+/* その人がその日に空いている時間帯（ビット）。
+   「空いてる日を入れる派」= つけた所が空き。「ダメな日を入れる派」= つけた所以外が空き。 */
+function freeOf(m, day){
+  const v = (S.marks[m.id] || {})[day] || 0;
+  return m.mode === "busy" ? (ALL & ~v) : v;
+}
+function commonOf(day){
+  if (S.members.length < 2) return 0;
+  return S.members.reduce((acc, m) => acc & freeOf(m, day), ALL);
+}
+function iconsOf(bits){
+  if (bits === ALL) return "1日中OK";
+  return SLOTS.filter(s => bits & s.bit).map(s => s.icon).join("");
+}
+function rangeDays(){
+  const out = []; let d = parse(S.group.start_day); const e = parse(S.group.end_day);
+  while (d <= e){ out.push(ymd(d)); d = addDays(d,1); }
+  return out;
+}
+const me = () => S.members.find(m => m.id === meId);
+
+async function refresh(onlyIfIdle){
+  const seq = writeSeq;
+  const r = await store.load(gid);
+  if (onlyIfIdle && (pending || seq !== writeSeq)) return false;  // 読みこみ中に自分が書いたら古いデータは捨てる
+  S.group = r.group; S.members = r.members; S.marks = {};
+  for (const k of r.marks){ (S.marks[k.member_id] ||= {})[k.day] = k.slots; }
+  if (meId && !me()) { meId = null; }
+  return true;
+}
+
+/* ===== 画面：グループを作る ===== */
+function viewCreate(){
+  app.innerHTML = `
+    ${useDB ? "" : `<div class="demo">おためしモード（この端末だけに保存）</div>`}
+    <h1>あいてる？</h1>
+    <p class="sub">みんなの空いてる日が、ひと目でわかる</p>
+    <div class="card">
+      <label class="l">タイトル（あとで変えられる）</label>
+      <input type="text" id="t" placeholder="例：ごはん行こう" maxlength="30">
+      <label class="l">メンバー</label>
+      <div id="names">${DEFAULT_NAMES.map(n => `<input type="text" class="nmi" value="${n}" maxlength="12" style="margin-bottom:8px">`).join("")}</div>
+      <button class="btn ghost" id="addn" style="padding:10px;font-size:15px">＋ 人を追加</button>
+      <div class="row">
+        <div><label class="l">いつから</label><input type="date" id="s" value="2026-12-24"></div>
+        <div><label class="l">いつまで</label><input type="date" id="e" value="2027-01-19"></div>
+      </div>
+      <div style="height:16px"></div>
+      <button class="btn" id="go">グループを作る</button>
+    </div>`;
+  $("addn").onclick = () => {
+    const i = document.createElement("input"); i.type = "text"; i.className = "nmi"; i.maxLength = 12; i.style.marginBottom = "8px";
+    $("names").appendChild(i); i.focus();
+  };
+  $("go").onclick = async () => {
+    const t = $("t").value.trim() || "集まり", s = $("s").value, e = $("e").value;
+    const names = [...new Set([...app.querySelectorAll(".nmi")].map(x => x.value.trim()).filter(Boolean))];
+    if (names.length < 2) return toast("メンバーは2人以上入れてね");
+    if (!s || !e || s > e) return toast("日付を確認してね");
+    if ((parse(e) - parse(s)) / 864e5 > 92) return toast("期間は3か月までにしてね");
+    $("go").disabled = true;
+    try {
+      const id = await store.createGroup(t, s, e, names);
+      location.href = `?g=${id}&new=1`;
+    }
+    catch(err){ console.error(err); toast("作れませんでした"); $("go").disabled = false; }
+  };
+}
+
+/* ===== 画面：だれ？ ===== */
+function viewJoin(){
+  app.innerHTML = `
+    <h1>${esc(S.group.title)}</h1>
+    <p class="sub">${label(S.group.start_day)} 〜 ${label(S.group.end_day)}</p>
+    <div class="card"><b>あなたはだれ？</b><div class="who" style="margin-top:12px">
+      ${S.members.map(m => `<button data-id="${m.id}" style="background:${m.color}">${esc(m.name)}</button>`).join("")}
+    </div></div>
+    <a href="#" class="small" id="addm">名前がない？ ＋追加</a>`;
+  app.querySelectorAll(".who button").forEach(b => b.onclick = () => { meId = b.dataset.id; localStorage.setItem("aiteru-me-"+gid, meId); render(); });
+  $("addm").onclick = async e => {
+    e.preventDefault();
+    const name = (prompt("名前（ローマ字・最初は大文字がおすすめ）") || "").trim().slice(0, 12);
+    if (!name) return;
+    if (S.members.some(m => m.name === name)) return toast("その名前はもういるよ");
+    try { const m = await store.addMember(gid, name); meId = m.id; localStorage.setItem("aiteru-me-"+gid, meId); await refresh(); render(); }
+    catch(err){ console.error(err); toast("追加できませんでした"); }
+  };
+}
+
+/* ===== 画面：カレンダー ===== */
+function viewMain(){
+  const m = me();
+  const days = rangeDays();
+  const inRange = new Set(days);
+  const goods = days.filter(d => commonOf(d));
+  const isNew = new URLSearchParams(location.search).get("new");
+  const url = location.origin + location.pathname + "?g=" + gid;
+
+  // 日曜はじまりで週をそろえる
+  let d = parse(days[0]); d = addDays(d, -d.getDay());
+  let end = parse(days[days.length-1]); end = addDays(end, 6 - end.getDay());
+  let cells = "";
+  for (; d <= end; d = addDays(d,1)){
+    const k = ymd(d), dow = d.getDay();
+    if (!inRange.has(k)){ cells += `<div class="day out s${dow}"><div class="n">${d.getDate()}</div></div>`; continue; }
+    const c = commonOf(k);
+    // 自分のマーク：入れた日だけ表示。ダメ＝赤い×、空き＝緑の⭕、一部だけ＝☀️🌤️🌙
+    const marked = ((S.marks[m.id]||{})[k] || 0) > 0, f = freeOf(m, k);
+    const my = !marked ? "" : f === 0 ? `<div class="my x">×</div>` : f === ALL ? `<div class="my ok">⭕</div>` : `<div class="my part">${iconsOf(f)}</div>`;
+    // ほかの人：空いている人の色の点
+    const dots = S.members.filter(p => p.id !== m.id).map(p => { const g = freeOf(p,k); return g ? `<i class="${g===ALL?"":"part"}" style="background:${p.color}"></i>` : ""; }).join("");
+    const showMonth = k === days[0] || d.getDate() === 1;
+    cells += `<button class="day s${dow} ${HOLIDAYS[k]?"hol":""} ${c?"all":""} ${marked && f===0 && !c?"no":""}" data-day="${k}">
+      <div class="n">${showMonth ? `<span class="m">${d.getMonth()+1}月</span>` : ""}${d.getDate()}</div>
+      ${my || `<div class="my"></div>`}
+      <div class="dots">${dots}</div>
+    </button>`;
+  }
+
+  app.innerHTML = `
+    ${useDB ? "" : `<div class="demo">おためしモード（この端末だけに保存）</div>`}
+    <div class="top">
+      <div><h1 id="ttl" style="cursor:pointer">${esc(S.group.title)} <span style="font-size:15px;opacity:.5">✏️</span></h1><div class="sub">${label(S.group.start_day)} 〜 ${label(S.group.end_day)}</div></div>
+      <div class="me">あなた<br><b style="background:${m.color}">${esc(m.name)}</b><br><a href="#" class="small" id="sw">切りかえ</a></div>
+    </div>
+
+    ${isNew ? `<div class="card"><b>LINE でみんなに送ろう</b>
+      <div class="row" style="margin-top:10px"><button class="btn line" id="line">LINEで送る</button><button class="btn ghost" id="copy">URLコピー</button></div></div>` : ""}
+
+    <div class="card">
+      <b>🎉 みんなOKの日</b>
+      <div style="height:8px"></div>
+      ${S.members.length < 2 ? `<div class="none">2人以上そろうと、ここに出ます</div>`
+        : goods.length ? `<div class="goods">${goods.map(k => `<button class="good" data-day="${k}">${label(k)}<small>${iconsOf(commonOf(k))}</small></button>`).join("")}</div>`
+        : `<div class="none">まだありません</div>`}
+    </div>
+
+    <div class="card">
+      <div class="seg">
+        <button class="free ${m.mode!=="busy"?"on":""}" data-mode="free">⭕ 空いてる日</button>
+        <button class="busy ${m.mode==="busy"?"on":""}" data-mode="busy">× ダメな日</button>
+      </div>
+      <div class="sub" style="margin:8px 2px 10px">${m.mode === "busy" ? "ダメな日をタップ → <b style='color:#ef4444'>×</b>（入れてない日は空いてる扱い）" : "空いてる日をタップ → <b style='color:var(--ok)'>⭕</b>"}</div>
+      <div class="cal">${WD.map((w,i)=>`<div class="wd s${i}">${w}</div>`).join("")}${cells}</div>
+      <div class="legend" style="margin-top:12px">${S.members.filter(p => p.id !== m.id).map(p => `<span><i style="background:${p.color}"></i>${esc(p.name)}</span>`).join("")}<span class="sub">＝空いてる</span></div>
+      <p class="sub" style="margin:6px 0 0">緑の日＝全員空いてる</p>
+      <button class="reset" id="reset">↺ 自分の入力を全部リセット</button>
+    </div>
+    ${S.members.length < 3 ? `<button class="btn ghost" id="share2">友だちを招待（LINE）</button>` : `<a href="#" class="small" id="share2">友だちを招待（LINE）</a>`}
+  `;
+  document.documentElement.style.setProperty("--mycolor", m.color);
+
+  app.querySelectorAll("[data-day]").forEach(b => b.onclick = () => openSheet(b.dataset.day));
+  $("sw").onclick = e => { e.preventDefault(); meId = null; localStorage.removeItem("aiteru-me-"+gid); render(); };
+  app.querySelectorAll(".seg button").forEach(b => b.onclick = () => changeMode(b.dataset.mode));
+  $("reset").onclick = resetMine;
+  $("ttl").onclick = async () => {
+    const t = (prompt("タイトルを変える", S.group.title) || "").trim().slice(0, 30);
+    if (!t || t === S.group.title) return;
+    try { await store.renameGroup(gid, t); S.group.title = t; render(); toast("変えました"); }
+    catch(err){ console.error(err); toast("変えられませんでした"); }
+  };
+  const shareLine = () => { location.href = "https://line.me/R/share?text=" + encodeURIComponent(`「${S.group.title}」空いてる日を入れてね👇\n${url}`); };
+  if ($("line")) $("line").onclick = shareLine;
+  $("share2").onclick = e => { e.preventDefault(); shareLine(); };
+  if ($("copy")) $("copy").onclick = async () => { try { await navigator.clipboard.writeText(url); toast("コピーしました"); } catch { prompt("このURLをコピーしてね", url); } };
+}
+
+/* 入れ方を変える：タップで即切りかえ。「空き」の意味は保ったまま変換する（行ったり来たりしても元に戻る） */
+function changeMode(next){
+  const m = me(); if (m.mode === next) return;
+  const mine = S.marks[m.id] || {};
+  const hasAny = Object.values(mine).some(v => v > 0);
+  const nextMarks = {};
+  if (hasAny) for (const d of rangeDays()){ const f = freeOf(m, d); const v = next === "busy" ? (ALL & ~f) : f; if (v) nextMarks[d] = v; }
+  m.mode = next; S.marks[m.id] = nextMarks; render();          // 画面は先に変える
+  write(() => store.replaceMarks(m.id, next, nextMarks));      // 保存はうしろで1回だけ
+}
+
+/* 自分の入力を全部消す。まちがえた時のために「元に戻す」を5秒だけ出す */
+function resetMine(){
+  const m = me(); const before = {...(S.marks[m.id] || {})}, mode = m.mode;
+  if (!Object.values(before).some(v => v > 0)) return toast("まだ何も入れてないよ");
+  S.marks[m.id] = {}; render();
+  write(() => store.replaceMarks(m.id, mode, {}));
+  toast("リセットしました", "元に戻す", () => { m.mode = mode; S.marks[m.id] = before; render(); write(() => store.replaceMarks(m.id, mode, before)); });
+}
+
+/* ===== 日付シート ===== */
+function openSheet(day){ openDay = day; drawSheet(); $("mask").style.display = "block"; requestAnimationFrame(()=>$("sheet").classList.add("open")); }
+function closeSheet(){ openDay = null; $("sheet").classList.remove("open"); $("mask").style.display = "none"; render(); }
+$("mask").onclick = closeSheet;
+
+function drawSheet(){
+  const m = me(), day = openDay, busy = m.mode === "busy";
+  const v = (S.marks[m.id] || {})[day] || 0;
+  const cls = busy ? "busy" : "free";
+  const c = commonOf(day);
+  $("sheet").innerHTML = `
+    <h2>${label(day)}${HOLIDAYS[day] ? ` <span class="sub">${HOLIDAYS[day]}</span>` : ""}</h2>
+    <div class="sub">${busy ? "ダメな時間をタップ" : "空いてる時間をタップ"}（だいたいでOK）</div>
+    <div class="slots">${SLOTS.map(s => `<button class="slot ${cls} ${v & s.bit ? "on" : ""}" data-bit="${s.bit}"><b>${s.icon}</b><span>${s.name}${busy && v & s.bit ? " ×" : ""}</span></button>`).join("")}</div>
+    <button class="alld ${cls} ${v === ALL ? "on" : ""}" id="alld">${busy ? "× 1日中ダメ" : "⭕ 1日中OK"}</button>
+    ${c ? `<div class="allok">🎉 全員空いてる：${iconsOf(c)}</div>` : ""}
+    <div class="people">
+      ${S.members.map(p => { const f = freeOf(p, day);
+        return `<div class="p"><span><i style="background:${p.color}"></i>${esc(p.name)}${p.id===m.id?"（あなた）":""}</span>
+          <span class="st ${f?"":"x"}">${f ? iconsOf(f) : "×"}</span></div>`; }).join("")}
+    </div>
+    <div style="height:12px"></div>
+    <button class="btn" id="done">とじる</button>`;
+  const save = async nv => {
+    (S.marks[m.id] ||= {})[day] = nv; drawSheet();
+    write(() => store.setMark(gid, m.id, day, nv));
+  };
+  $("sheet").querySelectorAll(".slot").forEach(b => b.onclick = () => save(v ^ Number(b.dataset.bit)));
+  $("alld").onclick = () => save(v === ALL ? 0 : ALL);
+  $("done").onclick = closeSheet;
+}
+
+/* ===== 表示の切りかえ ===== */
+function render(){
+  if (!gid) return viewCreate();
+  if (!S.group) { app.innerHTML = `<h1>あいてる？</h1><div class="card">グループが見つかりません。URLを確認してね。<div style="height:12px"></div><a class="btn ghost" style="text-align:center;text-decoration:none" href="${location.pathname}">新しく作る</a></div>`; return; }
+  if (!me()) return viewJoin();
+  viewMain();
+}
+
+async function boot(){
+  if (!gid) return render();
+  try { await refresh(); render(); }
+  catch(err){ console.error(err); app.innerHTML = `<div class="card">読みこめませんでした。電波を確認して、もう一度ひらいてね。</div>`; }
+}
+// ほかの人の入力を取りこむ（画面に戻った時と、20秒ごと）
+async function poll(){ if (!gid || openDay || document.hidden || pending) return; try { if (await refresh(true)) render(); } catch {} }
+document.addEventListener("visibilitychange", poll);
+setInterval(poll, 20000);
+boot();
+</script>
+</body>
+</html>
