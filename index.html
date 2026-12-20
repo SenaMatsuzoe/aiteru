@@ -369,11 +369,11 @@ function viewMain(){
         <button class="busy ${m.mode==="busy"?"on":""}" data-mode="busy">× ダメな日</button>
       </div>
       <div class="brushes">
-        ${BRUSHES.map(b => `<button class="brush ${b.bits===LOOK?"look":(m.mode==="busy"?"busy":"free")} ${brush===b.bits?"on":""}" data-brush="${b.bits}">
+        ${BRUSHES.map(b => `<button class="brush ${b.bits===LOOK?"look":(m.mode==="busy"?"busy":"free")} ${brushOn(b.bits)?"on":""}" data-brush="${b.bits}">
           <b>${b.bits===ALL ? (m.mode==="busy"?"×":"⭕") : b.icon}</b>${b.bits===LOOK ? b.name : b.name + (m.mode==="busy"?"ダメ":"OK")}</button>`).join("")}
       </div>
       <div class="sub" style="margin:8px 2px 10px">${brush===LOOK ? "日付をタップすると、みんなの状況が見られるよ"
-        : `えらんだ印を、日付をタップしてどんどん付けよう（もう一度タップで消える）${m.mode==="busy" ? "<br>入れてない日は空いてる扱い" : ""}`}</div>
+        : `いま付ける印：<b style="color:${m.mode==="busy"?"#ef4444":"var(--ok)"}">${brush===ALL ? "1日中" : SLOTS.filter(x => brush & x.bit).map(x => x.icon + x.name).join("・")}${m.mode==="busy"?"ダメ":"OK"}</b><br>日付をタップしてどんどん付けよう（もう一度タップで消える）${m.mode==="busy" ? "<br>入れてない日は空いてる扱い" : ""}`}</div>
       <div class="cal">${WD.map((w,i)=>`<div class="wd s${i}">${w}</div>`).join("")}${cells}</div>
       <div class="legend" style="margin-top:12px">${S.members.filter(p => p.id !== m.id).map(p => `<span><i style="background:${p.color}"></i>${esc(p.name)}</span>`).join("")}<span class="sub">＝空いてる</span></div>
       <p class="sub" style="margin:6px 0 0">緑の日＝全員空いてる</p>
@@ -385,7 +385,7 @@ function viewMain(){
 
   app.querySelectorAll(".cal [data-day]").forEach(b => b.onclick = () => paint(b.dataset.day));
   app.querySelectorAll(".goods [data-day]").forEach(b => b.onclick = () => openSheet(b.dataset.day));
-  app.querySelectorAll(".brush").forEach(b => b.onclick = () => { brush = Number(b.dataset.brush); localStorage.setItem("aiteru-brush", brush); render(); });
+  app.querySelectorAll(".brush").forEach(b => b.onclick = () => pickBrush(Number(b.dataset.brush)));
   $("sw").onclick = e => { e.preventDefault(); meId = null; localStorage.removeItem("aiteru-me-"+gid); render(); };
   app.querySelectorAll(".seg button").forEach(b => b.onclick = () => changeMode(b.dataset.mode));
   $("reset").onclick = resetMine;
@@ -419,6 +419,18 @@ function resetMine(){
   S.marks[m.id] = {}; render();
   write(() => store.replaceMarks(m.id, mode, {}));
   toast("リセットしました", "元に戻す", () => { m.mode = mode; S.marks[m.id] = before; render(); write(() => store.replaceMarks(m.id, mode, before)); });
+}
+
+/* 印えらび：朝・昼・夜は組み合わせられる（3つそろったら「1日中」に切りかえ）。1日中・みる はそれだけになる */
+const isSlotBrush = b => b !== LOOK && b !== ALL;
+function brushOn(bits){ return isSlotBrush(bits) ? isSlotBrush(brush) && (brush & bits) > 0 : brush === bits; }
+function pickBrush(bits){
+  if (!isSlotBrush(bits)) brush = bits;
+  else {
+    brush = isSlotBrush(brush) ? (brush ^ bits) : bits;
+    if (brush === 0 || brush === ALL) brush = ALL;
+  }
+  localStorage.setItem("aiteru-brush", brush); render();
 }
 
 /* 日付タップ：えらんだ印を付ける（同じ印がもう付いていたら外す） */
